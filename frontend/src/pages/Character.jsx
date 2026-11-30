@@ -98,7 +98,12 @@ export default function Character() {
     <div className="stack">
       {data.demoData && <div className="banner warn">데모 시세·데모 보스 컷이 들어 있습니다. 실제 값이 아닙니다.</div>}
       <section className="card profile">
-        {b.character_image && <img src={b.character_image} alt="" className="avatar" />}
+        {b.character_image && (
+          <div className="avatar-wrap">
+            <img src={b.character_image} alt="" className="avatar-img"
+              onLoad={(e) => { if (e.currentTarget.naturalWidth <= 128) e.currentTarget.classList.add('x2') }} />
+          </div>
+        )}
         <div className="grow">
           <h2>{b.character_name} <span className="muted small">Lv.{b.character_level} {b.character_class} · {b.world_name}</span>
             <a className="scouter-link" href={`https://maplescouter.com/info?name=${encodeURIComponent(b.character_name || name)}&preset=00000`}
