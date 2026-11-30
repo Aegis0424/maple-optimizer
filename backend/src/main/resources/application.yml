@@ -25,3 +25,11 @@ app:
   cors-origins: ${CORS_ORIGINS:http://localhost:5173}
   cache-minutes: ${API_CACHE_MINUTES:10}
   cache-retention-days: 30
+
+mail:
+  host: ${SMTP_HOST:}
+  port: ${SMTP_PORT:587}
+  username: ${SMTP_USER:}
+  password: ${SMTP_PASSWORD:}
+  from: ${MAIL_FROM:}
+  public-base-url: ${PUBLIC_BASE_URL:}

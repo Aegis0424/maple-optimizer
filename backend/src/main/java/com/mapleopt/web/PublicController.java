@@ -17,6 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,8 +35,11 @@ import java.util.Map;
 @RequestMapping("/api")
 public class PublicController {
 
-    public record WatchRequest(@NotBlank @Email String email, @NotBlank String slot, Integer minStar,
-                               String potential, Long maxPrice) {
+    public record WatchRequest(@Email String email, String jobGroup, @NotBlank String slot, Integer minStar,
+                               Double minPct, Long maxPrice) {
+    }
+
+    public record WatchActive(boolean active) {
     }
 
     private final CharacterService characters;
@@ -43,9 +48,14 @@ public class PublicController {
     private final ListingRepository listings;
     private final SettingsRepository settings;
     private final MiscRepository misc;
+    private final com.mapleopt.service.SundayService sunday;
+    private final com.mapleopt.service.RadianceService radiance;
 
     public PublicController(CharacterService characters, OptimizerService optimizer, BossRepository bosses,
-                            ListingRepository listings, SettingsRepository settings, MiscRepository misc) {
+                            ListingRepository listings, SettingsRepository settings, MiscRepository misc,
+                            com.mapleopt.service.SundayService sunday, com.mapleopt.service.RadianceService radiance) {
+        this.sunday = sunday;
+        this.radiance = radiance;
         this.characters = characters;
         this.optimizer = optimizer;
         this.bosses = bosses;
@@ -107,13 +117,16 @@ public class PublicController {
 
     @GetMapping("/public/settings")
     public Map<String, Object> publicSettings() {
-        boolean sunday = ZonedDateTime.now(ZoneId.of("Asia/Seoul")).getDayOfWeek() == DayOfWeek.SUNDAY;
+        Map<String, Object> st = sunday.state(false);
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("sundayPopupEnabled", settings.getBool("sunday_popup_enabled"));
-        m.put("isSundayKst", sunday);
-        m.put("showSundayPopup", sunday && settings.getBool("sunday_popup_enabled"));
-        m.put("sundayPopupLink", settings.get("sunday_popup_link", "https://maplestory.nexon.com/News/Event"));
-        m.put("hasPopupImage", misc.popup().isPresent());
+        m.put("sundayPopupEnabled", st.get("manualEnabled"));
+        m.put("isSundayKst", st.get("isSundayKst"));
+        m.put("showSundayPopup", st.get("show"));
+        m.put("sundayPopupLink", st.get("link"));
+        if (st.get("notice") != null) m.put("sundayNotice", st.get("notice"));
+        long popupVersion = misc.popupVersion();
+        m.put("hasPopupImage", popupVersion > 0);
+        m.put("popupVersion", popupVersion);
         m.put("latestWeek", listings.latestWeek().map(Object::toString).orElse(null));
         m.put("demoData", listings.hasDemo());
         return m;
@@ -129,15 +142,30 @@ public class PublicController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PostMapping("/radiance/watch")
-    public Map<String, String> addWatch(@Valid @RequestBody WatchRequest req) {
-        misc.addWatch(req.email(), req.slot(), req.minStar() == null ? 0 : req.minStar(), req.potential(), req.maxPrice());
-        return Map.of("message", "알림 조건을 저장했습니다. (목업: 실제 알림은 발송되지 않습니다)");
+    @GetMapping("/radiance/listings")
+    public Map<String, Object> radianceMarket() {
+        return radiance.market();
     }
 
-    @GetMapping("/radiance/watch")
-    public List<MiscRepository.RadianceWatch> watches(@RequestParam String email) {
-        if (email.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "이메일을 입력해 주세요.");
-        return misc.watches(email);
+    @PostMapping("/radiance/watch")
+    public Map<String, Object> addWatch(@Valid @RequestBody WatchRequest req) {
+        return radiance.register(req.email(), req.jobGroup(), req.slot(), req.minStar() == null ? 0 : req.minStar(),
+                req.minPct(), req.maxPrice());
+    }
+
+    @GetMapping("/radiance/watch/{token}")
+    public Map<String, Object> watch(@PathVariable String token) {
+        return radiance.view(token);
+    }
+
+    @PutMapping("/radiance/watch/{token}")
+    public Map<String, Object> watchActive(@PathVariable String token, @RequestBody WatchActive req) {
+        return radiance.setActive(token, req.active());
+    }
+
+    @DeleteMapping("/radiance/watch/{token}")
+    public Map<String, Object> deleteWatch(@PathVariable String token) {
+        radiance.delete(token);
+        return Map.of("deleted", true);
     }
 }

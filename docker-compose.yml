@@ -28,6 +28,12 @@ services:
       NEXON_API_KEY: ${NEXON_API_KEY:?NEXON_API_KEY를 .env에 설정하세요}
       ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN을 .env에 설정하세요}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       TZ: Asia/Seoul
 
   frontend:

@@ -119,6 +119,13 @@ public class MiscRepository {
                 """, contentType, data);
     }
 
+    /** 팝업 이미지 갱신 시각(캐시 무효화용). 없으면 0. */
+    public long popupVersion() {
+        List<Long> v = jdbc.query("SELECT extract(epoch FROM updated_at)::bigint FROM popup_image WHERE id = 1",
+                (rs, i) -> rs.getLong(1));
+        return v.isEmpty() ? 0 : v.get(0);
+    }
+
     public Optional<PopupImage> popup() {
         List<PopupImage> l = jdbc.query("SELECT content_type, data FROM popup_image WHERE id = 1",
                 (rs, i) -> new PopupImage(rs.getString(1), rs.getBytes(2)));

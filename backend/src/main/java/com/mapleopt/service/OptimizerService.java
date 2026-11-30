@@ -625,6 +625,7 @@ public class OptimizerService {
         boolean sunday = Boolean.TRUE.equals(req.sundayEvent());
 
         for (Listing l : listings.latest()) {
+            if (l.setName() != null && l.setName().contains("광휘")) continue; // 광휘는 알림 전용, 추천에서 제외
             if (!"공용".equals(l.jobGroup()) && !job.group().equals(l.jobGroup())) continue;
             if (l.scissors() < 1) continue;
             long extra = 0;

@@ -11,29 +11,103 @@ function Message({ msg }) {
 
 function SundayTab({ settings, reload }) {
   const [msg, setMsg] = useState(null)
+  const [status, setStatus] = useState(null)
   const enabled = settings.sunday_popup_enabled === 'true'
+  const auto = (settings.sunday_popup_auto ?? 'true') === 'true'
   const [link, setLink] = useState(settings.sunday_popup_link || '')
-  const toggle = () => api.admin.putSettings({ sunday_popup_enabled: String(!enabled) })
-    .then(() => { setMsg({ text: '저장했습니다.' }); reload() })
-    .catch((e) => setMsg({ text: e.message, error: true }))
-  const saveLink = () => api.admin.putSettings({ sunday_popup_link: link })
-    .then(() => setMsg({ text: '링크를 저장했습니다.' }))
+  const [imgVer, setImgVer] = useState(Date.now())
+  const [hasImage, setHasImage] = useState(true)
+  useEffect(() => { setLink(settings.sunday_popup_link || '') }, [settings.sunday_popup_link])
+  const loadStatus = (refresh) => api.admin.sundayStatus(refresh).then(setStatus).catch((e) => setMsg({ text: e.message, error: true }))
+  useEffect(() => { loadStatus(false) }, [])
+  const save = (body, text) => api.admin.putSettings(body)
+    .then(() => { setMsg({ text }); reload(); loadStatus(false) })
     .catch((e) => setMsg({ text: e.message, error: true }))
   const upload = (e) => {
     const f = e.target.files?.[0]
     if (!f) return
-    api.admin.uploadPopup(f).then((r) => setMsg({ text: r.message })).catch((er) => setMsg({ text: er.message, error: true }))
+    api.admin.uploadPopup(f).then((r) => { setMsg({ text: r.message }); setHasImage(true); setImgVer(Date.now()) })
+      .catch((er) => setMsg({ text: er.message, error: true }))
+    e.target.value = ''
   }
   return (
     <div className="stack">
-      <p>강화 이벤트(샤이닝 스타포스 등)가 있는 주에만 켜 주세요. 켜져 있으면 일요일(한국 시간)에 접속한 사용자에게 팝업이 뜹니다.</p>
-      <label className="toggle"><input type="checkbox" checked={enabled} onChange={toggle} />이번 주 강화 이벤트 있음 (팝업 켜기)</label>
-      <label>이미지 클릭 시 이동할 주소
-        <div className="row"><input value={link} onChange={(e) => setLink(e.target.value)} /><button onClick={saveLink}>저장</button></div>
+      <div className="card">
+        <h3>지금 상태</h3>
+        {!status ? <p className="muted">확인 중…</p> : (
+          <>
+            <p>
+              <span className={`badge ${status.show ? 'good' : ''}`}>{status.show ? '팝업 노출 중' : '팝업 꺼짐'}</span>
+              {status.source && <span className="muted small"> ({status.source === 'auto' ? '공지 자동 감지' : '관리자가 켬'})</span>}
+            </p>
+            {status.notice
+              ? <p>감지된 공지: <a href={status.notice.url} target="_blank" rel="noopener noreferrer">{status.notice.title}</a> · {status.notice.start?.slice(0, 16)} ~ {status.notice.end?.slice(0, 16)}</p>
+              : <p className="muted">지금 기간에 해당하는 썬데이 메이플 공지가 없습니다.</p>}
+            {status.found?.length > 0 && (
+              <p className="muted small">최근 이벤트 공지 중 썬데이: {status.found.map((f) => `${f.title} (${String(f.start).slice(0, 10)})`).join(' / ')}</p>
+            )}
+            {status.error && <p className="error-text small">공지 조회 오류: {status.error}</p>}
+            <button type="button" className="ghost" onClick={() => loadStatus(true)}>공지 다시 확인</button>
+          </>
+        )}
+      </div>
+      <label className="toggle"><input type="checkbox" checked={auto}
+        onChange={() => save({ sunday_popup_auto: String(!auto) }, '자동 감지 설정을 저장했습니다.')} />
+        자동: 넥슨 이벤트 공지에서 썬데이 메이플이 감지되면 시작 이틀 전부터 종료까지 팝업 (위 버튼과 별개로 동작)</label>
+      <div className="sunday-switch">
+        <div>
+          <strong>팝업 띄우기</strong>
+          <div className="muted small">켜 두면 요일과 관계없이 내릴 때까지 모든 접속자에게 보입니다. 사용자가 "오늘 하루 보지 않기"를 누르면 그날은 안 보입니다. 금요일 공개 직후 켜고, 이벤트가 끝나면 끄세요.</div>
+        </div>
+        <button type="button" className={enabled ? 'ghost' : ''}
+          onClick={() => save({ sunday_popup_enabled: String(!enabled) }, enabled ? '팝업을 내렸습니다.' : '팝업을 띄웠습니다.')}>
+          {enabled ? '팝업 내리기' : '팝업 띄우기'}
+        </button>
+      </div>
+      <label>공지를 못 찾았을 때 이동할 주소
+        <div className="row"><input value={link} onChange={(e) => setLink(e.target.value)} /><button onClick={() => save({ sunday_popup_link: link }, '링크를 저장했습니다.')}>저장</button></div>
       </label>
       <label>썬데이 메이플 이미지 업로드<input type="file" accept="image/*" onChange={upload} /></label>
-      <p className="muted small">미리보기: 주소 끝에 <code>?previewSunday=1</code>을 붙이면 요일과 관계없이 팝업이 뜹니다.</p>
+      <div className="popup-preview">
+        <span className="muted small">현재 등록된 이미지</span>
+        {hasImage
+          ? <img src={`/api/public/popup-image?v=${imgVer}`} alt="등록된 팝업 이미지" onError={() => setHasImage(false)} />
+          : <span className="muted small">등록된 이미지가 없습니다. 이미지가 없으면 기본 문구 배너가 보입니다.</span>}
+      </div>
+      <div><a className="button ghost-link" href="/?previewSunday=1" target="_blank" rel="noopener noreferrer">팝업 미리보기 (새 탭)</a></div>
+      <p className="muted small">공지를 감지하면 팝업의 링크는 그 공지로, 아니면 위 주소로 연결됩니다. 미리보기는 켜기·끄기·"오늘 하루 보지 않기"와 관계없이 팝업을 띄웁니다.</p>
       <Message msg={msg} />
+    </div>
+  )
+}
+
+function RadianceTab() {
+  const [rows, setRows] = useState([])
+  const [msg, setMsg] = useState(null)
+  const load = () => api.admin.radianceWatches().then((r) => setRows(r.watches)).catch((e) => setMsg({ text: e.message, error: true }))
+  useEffect(() => { load() }, [])
+  const run = () => api.admin.radianceRun()
+    .then((r) => { setMsg({ text: `알림 ${r.watches}개 확인 · 새 매물 ${r.newHits}건 · 메일 ${r.mailed}건${r.mailEnabled ? '' : ' (메일 설정 없음)'}` }); load() })
+    .catch((e) => setMsg({ text: e.message, error: true }))
+  return (
+    <div className="stack">
+      <p>광휘 매물은 매물 CSV에 <code>set_name</code>을 <code>광휘의 보스</code>로 넣어 올리면 됩니다. 올리면 알림 매칭이 바로 돌고, 이후에도 매시 10분에 자동으로 확인합니다. 광휘 매물은 템세팅 추천에는 쓰이지 않습니다.</p>
+      <div><button onClick={run}>지금 매칭 실행</button></div>
+      <Message msg={msg} />
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>메일</th><th>직업</th><th>부위</th><th>★</th><th>주스탯%</th><th>가격 상한</th><th>상태</th><th>기록</th><th>등록</th></tr></thead>
+          <tbody>
+            {rows.map((w) => (
+              <tr key={w.id}>
+                <td>{w.id}</td><td>{w.email || '-'}</td><td>{w.jobGroup || '전체'}</td><td>{w.slot}</td><td>{w.minStar}</td>
+                <td>{w.minPct ?? '-'}</td><td>{w.maxPrice ? formatMeso(w.maxPrice) : '-'}</td>
+                <td>{w.active ? '켜짐' : '정지'}</td><td>{w.hits}</td><td>{w.createdAt?.slice(0, 10)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
@@ -423,7 +497,7 @@ function SettingsTab({ list, reload }) {
 
 const TABS = [
   ['sunday', '썬데이 팝업'], ['listing', '시세'], ['bosscut', '보스컷 데이터'], ['boss', '보스 컷'], ['calibration', '배율 보정(수동)'],
-  ['starforce', '스타포스 확률표'], ['hexa', '헥사 계수(미사용)'], ['settings', '설정']
+  ['starforce', '스타포스 확률표'], ['hexa', '헥사 계수(미사용)'], ['radiance', '광휘 알림'], ['settings', '설정']
 ]
 
 export default function Admin() {
@@ -467,6 +541,7 @@ export default function Admin() {
         {tab === 'calibration' && <CalibrationTab />}
         {tab === 'starforce' && <StarforceTab />}
         {tab === 'hexa' && <HexaTab />}
+        {tab === 'radiance' && <RadianceTab />}
         {tab === 'settings' && <SettingsTab list={settingsList} reload={loadSettings} />}
       </section>
     </div>

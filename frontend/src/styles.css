@@ -358,3 +358,18 @@ tr.row-off .price-cell { text-decoration: line-through; }
 .swap-check.on { background: #2e86de; border-color: #2e86de; }
 input:disabled { background: #eef0f3; color: var(--muted); cursor: not-allowed; }
 @media (max-width: 640px) { .avatar-wrap { width: 160px; height: 160px; flex-basis: 160px; } }
+.radiance-hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.radiance-hero h2 { margin: 0 0 6px; }
+.radiance-status { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.watch-card h4 { margin: 14px 0 6px; font-size: 14px; }
+.watch-card.paused { opacity: 0.7; }
+.watch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.watch-cond { font-size: 15px; font-weight: 700; }
+.watch-actions { display: flex; gap: 6px; align-items: center; }
+.manage-link { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.manage-link code { font-size: 12px; word-break: break-all; }
+.sunday-title { font-size: 16px; margin-bottom: 2px; }
+.sunday-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid #b9daf5; background: #f5faff; border-radius: 10px; }
+.popup-preview { display: flex; flex-direction: column; gap: 6px; }
+.popup-preview img { max-width: 320px; border: 1px solid var(--line); border-radius: 8px; }
+a.ghost-link { background: transparent; color: var(--ink); border-color: var(--line); }

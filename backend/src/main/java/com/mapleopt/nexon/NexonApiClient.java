@@ -92,6 +92,11 @@ public class NexonApiClient {
         return callWithKey("/maplestory/v1/character/list", Map.of(), userApiKey);
     }
 
+    /** 메이플스토리 이벤트 공지 목록(캐시 없이). */
+    public JsonNode noticeEvent() {
+        return callWithKey("/maplestory/v1/notice-event", Map.of(), props.nexonApiKey());
+    }
+
     private JsonNode get(String path, Map<String, String> params, boolean useCache) {
         String cacheKey = buildUri(path, params);
         if (useCache) {

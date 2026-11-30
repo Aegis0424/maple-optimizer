@@ -61,8 +61,11 @@ export const api = {
   publicSettings: () => request('/api/public/settings'),
   listings: (slot, setName) =>
     request(`/api/listings?${new URLSearchParams({ ...(slot ? { slot } : {}), ...(setName ? { setName } : {}) })}`),
+  radianceMarket: () => request('/api/radiance/listings'),
   addWatch: (body) => request('/api/radiance/watch', { method: 'POST', body }),
-  watches: (email) => request(`/api/radiance/watch?email=${encodeURIComponent(email)}`),
+  watch: (token) => request(`/api/radiance/watch/${encodeURIComponent(token)}`),
+  setWatchActive: (token, active) => request(`/api/radiance/watch/${encodeURIComponent(token)}`, { method: 'PUT', body: { active } }),
+  deleteWatch: (token) => request(`/api/radiance/watch/${encodeURIComponent(token)}`, { method: 'DELETE' }),
 
   modes: () => request('/api/modes'),
   admin: {
@@ -103,6 +106,9 @@ export const api = {
     refitBossCut: () => request('/api/admin/bosscut/refit', { method: 'POST', admin: true }),
     calibrateBossCut: () => request('/api/admin/bosscut/calibrate', { method: 'POST', admin: true }),
     deleteBossCut: (nick) => request(`/api/admin/bosscut/${encodeURIComponent(nick)}`, { method: 'DELETE', admin: true }),
+    sundayStatus: (refresh) => request(`/api/admin/sunday-status${refresh ? '?refresh=true' : ''}`, { admin: true }),
+    radianceWatches: () => request('/api/admin/radiance', { admin: true }),
+    radianceRun: () => request('/api/admin/radiance/run', { method: 'POST', admin: true }),
     deleteHexa: (job) => request(`/api/admin/hexa/${encodeURIComponent(job)}`, { method: 'DELETE', admin: true })
   }
 }

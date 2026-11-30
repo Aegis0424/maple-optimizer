@@ -45,10 +45,15 @@ public class AdminController {
     private final CalibrationService calibration;
     private final SetCatalog sets;
     private final BossCutService bossCut;
+    private final com.mapleopt.service.SundayService sunday;
+    private final com.mapleopt.service.RadianceService radiance;
 
     public AdminController(SettingsRepository settings, ListingRepository listings, BossRepository bosses,
                            MiscRepository misc, ListingImportService importer, CalibrationService calibration,
-                           SetCatalog sets, BossCutService bossCut) {
+                           SetCatalog sets, BossCutService bossCut, com.mapleopt.service.SundayService sunday,
+                           com.mapleopt.service.RadianceService radiance) {
+        this.sunday = sunday;
+        this.radiance = radiance;
         this.bossCut = bossCut;
         this.settings = settings;
         this.listings = listings;
@@ -87,7 +92,28 @@ public class AdminController {
 
     @PostMapping("/listings/upload")
     public Map<String, Object> upload(@RequestPart("file") MultipartFile file) throws IOException {
-        return importer.importCsv(file.getInputStream());
+        Map<String, Object> r = new java.util.LinkedHashMap<>(importer.importCsv(file.getInputStream()));
+        try {
+            r.put("radiance", radiance.runAll());
+        } catch (Exception e) {
+            r.put("radianceError", e.getMessage());
+        }
+        return r;
+    }
+
+    @GetMapping("/sunday-status")
+    public Map<String, Object> sundayStatus(@RequestParam(defaultValue = "false") boolean refresh) {
+        return sunday.state(refresh);
+    }
+
+    @GetMapping("/radiance")
+    public Map<String, Object> radianceWatches() {
+        return Map.of("watches", radiance.adminList());
+    }
+
+    @PostMapping("/radiance/run")
+    public Map<String, Object> radianceRun() {
+        return radiance.runAll();
     }
 
     @GetMapping("/listings")
