@@ -38,6 +38,13 @@ export default function SundayPopup() {
     }).catch(() => {})
   }, [preview])
 
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
   if (!open || !info) return null
 
   const hideToday = () => {
@@ -50,13 +57,15 @@ export default function SundayPopup() {
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true">
-      <div className="modal">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false) }}>
+      <div className="modal sunday-modal">
+        <button type="button" className="modal-x" aria-label="닫기" onClick={() => setOpen(false)}>×</button>
         <a href={info.sundayPopupLink} target="_blank" rel="noopener noreferrer" className="popup-image-link">
           {info.hasPopupImage
             ? <img src={`/api/public/popup-image?v=${info.popupVersion || ''}`} alt="썬데이 메이플" className="popup-image" />
             : <div className="popup-placeholder">썬데이 메이플 공지 보러 가기 →</div>}
         </a>
+        <div className="sunday-side">
         <div className="modal-body">
           {info.sundayNotice ? (
             <>
@@ -80,6 +89,7 @@ export default function SundayPopup() {
         <div className="modal-actions">
           <button className="ghost" onClick={hideToday}>오늘 하루 보지 않기</button>
           <button onClick={() => setOpen(false)}>닫기</button>
+        </div>
         </div>
       </div>
     </div>
