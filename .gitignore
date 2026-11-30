@@ -1,0 +1,8 @@
+.env
+node_modules/
+frontend/dist/
+backend/target/
+Claude outputs/
+.vscode/
+*.dump
+*.tgz

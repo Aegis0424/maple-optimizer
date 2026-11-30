@@ -1,0 +1,27 @@
+server:
+  port: 8080
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: maple-optimizer
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/maple}
+    username: ${DB_USER:maple}
+    password: ${DB_PASSWORD:maple}
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+  jackson:
+    default-property-inclusion: non_null
+
+app:
+  nexon-api-key: ${NEXON_API_KEY:}
+  nexon-base-url: ${NEXON_BASE_URL:https://open.api.nexon.com}
+  admin-token: ${ADMIN_TOKEN:change-me}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  cache-minutes: ${API_CACHE_MINUTES:10}
+  cache-retention-days: 30

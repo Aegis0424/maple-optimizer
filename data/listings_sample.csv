@@ -1,0 +1,4 @@
+item_name,slot,set_name,job_group,starforce,nostar,str,dex,int,luk,str_pct,dex_pct,int_pct,luk_pct,all_pct,atk,matk,atk_pct,matk_pct,boss,ied,dmg,cd,price,world,scissors,collected_week
+에테르넬 나이트헬름,모자,에테르넬,전사,22,false,340,200,0,0,30,0,0,0,0,140,0,0,0,0,0,0,0,9800000000,스카니아,3,2026-12-07
+아케인셰이드 나이트숄더,어깨장식,아케인셰이드,전사,0,true,150,90,0,0,21,0,0,0,0,80,0,0,0,0,0,0,0,600000000,루나,7,2026-12-07
+커맨더 포스 이어링,귀고리,칠흑의 보스,공용,22,false,190,190,190,190,24,0,0,0,0,90,90,0,0,0,0,0,0,4300000000,스카니아,3,2026-12-07
